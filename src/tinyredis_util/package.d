@@ -3,6 +3,7 @@ module tinyredis_util;
 import tinyredis : Redis, Response;
 import std.datetime.systime : SysTime;
 import std.experimental.logger;
+
 /**
  * Copy the value stored at the source key to the destination key.
  *
@@ -26,6 +27,17 @@ unittest {
    assert(redis.get!int("question") == 42);
    assert(redis.get!int("oflife") == 42);
 }
+
+/**
+ * Copy the value stored at the source key to the destination key.
+ *
+ * Emulates the parameter order of `memcpy`
+ * Removes the destination key before copying the value to it (REPLACE option)
+ */
+void varcpy(Redis redis, in string destination, in string source) {
+   redis.send("COPY", source, destination, "REPLACE");
+}
+
 
 /**
  * Set a Redis variable.
