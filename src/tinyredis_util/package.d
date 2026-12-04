@@ -243,8 +243,11 @@ T conv(T)(string input) if (commonType!T) {
       }
    } else static if ((is(T == short) || is(T == int)) || (is(T == long)) || is(T == ushort) || (is(T == uint)) || (is(T == ulong)) || (is(T == size_t)) ) {
       if (input.isNumeric) {
-         return input.to!(double)
-            .to!(T);
+         if (input.isInteger) {
+            return input.to!(T);
+         } else {
+            return input.to!(double).to!(T);
+         }
       } else {
          return input == "true" ? 1 : 0;
       }
@@ -270,6 +273,77 @@ T conv(T)(string input) if (commonType!T) {
    }
 }
 
+/**
+ * Checks whether a string represents a decimal integer.
+ *
+ * Unlike `std.string.isNumeric`, which also accepts decimal points,
+ * scientific notation and suffixes (`‘1.5’`, `“1e3”`, `‘1.0f’`), here
+ * only an optional sign and at least one ASCII digit are permitted.
+ *
+ * Parameters:
+ *  s = String to be evaluated
+ *
+ * Returns: `true` if `s` consists of an optional sign (`+` or `-`) followed
+ *          by one or more decimal digits, `false` otherwise.
+ *          No range checking: `‘99999999999999999999’` is a
+ *          syntactically valid integer even though it does not fit into
+ *          a `long`.
+ */
+bool isInteger(in string s) {
+   import std.ascii : isDigit;
+
+   size_t i;
+   if (s.length > 0 && (s[0] == '+' || s[0] == '-')) {
+      i = 1;
+   }
+
+   if (i == s.length) {
+      return false;
+   }
+
+   foreach (char c; s[i .. $]) {
+      if (!c.isDigit) {
+         return false;
+      }
+   }
+
+   return true;
+}
+
+unittest {
+   // interi validi
+   assert("0".isInteger);
+   assert("7".isInteger);
+   assert("42".isInteger);
+   assert("007".isInteger);
+   assert("-5".isInteger);
+   assert("+5".isInteger);
+   assert("99999999999999999999".isInteger);
+
+   // floating: rifiutati
+   assert(!"1.0".isInteger);
+   assert(!"1,0".isInteger);
+   assert(!".5".isInteger);
+   assert(!"5.".isInteger);
+   assert(!"1e3".isInteger);
+   assert(!"1E3".isInteger);
+   assert(!"1.5f".isInteger);
+   assert(!"inf".isInteger);
+   assert(!"nan".isInteger);
+
+   // non numeri
+   assert(!"".isInteger);
+   assert(!"-".isInteger);
+   assert(!"+".isInteger);
+   assert(!"--1".isInteger);
+   assert(!"1-".isInteger);
+   assert(!" 1".isInteger);
+   assert(!"1 ".isInteger);
+   assert(!"1_000".isInteger);
+   assert(!"0x1F".isInteger);
+   assert(!"abc".isInteger);
+   assert(!"1\n".isInteger);
+}
 @("getdouble")
 unittest {
    import std.datetime : DateTime;
